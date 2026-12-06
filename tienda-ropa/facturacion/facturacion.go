@@ -1,37 +1,60 @@
 package facturacion
 
-import "tienda-ropa/venta"
+import (
+	"errors"
+	"fmt"
+	"strings"
 
-// CalcularSubtotal recorre el carrito acumulando (precio * cantidad) de cada ítem.
-func CalcularSubtotal(c venta.Carrito) float64 {
-	subtotal := 0.0
-	for _, item := range c.Items {
-		subtotal += item.Prenda.Precio * float64(item.Cantidad)
+	"tienda-ropa/venta"
+)
+
+const TasaIVA = 0.15
+
+type Factura struct {
+	numero   string
+	cliente  string
+	items    []venta.ItemVenta
+	subtotal float64
+	iva      float64
+	total    float64
+}
+
+// NewFactura crea una factura válida únicamente si la venta ya fue confirmada.
+func NewFactura(numero string, v *venta.Venta) (*Factura, error) {
+	if strings.TrimSpace(numero) == "" || v == nil {
+		return nil, errors.New("número de factura y venta son obligatorios")
 	}
-	return subtotal
-}
-
-// AplicarDescuento calcula el monto resultante tras aplicar un porcentaje de descuento.
-func AplicarDescuento(monto float64, pct float64) float64 {
-	return monto - (monto * pct)
-}
-
-// CalcularIVA determina el impuesto sobre el valor agregado en función de la tasa dada.
-func CalcularIVA(monto float64, tasa float64) float64 {
-	return monto * tasa
-}
-
-// GenerarFactura integra la secuencia de cálculos y ensambla la estructura Factura.
-func GenerarFactura(id string, c venta.Carrito, descPct float64, tasaIVA float64) venta.Factura {
-	subtotal := CalcularSubtotal(c)
-	subtotalConDesc := AplicarDescuento(subtotal, descPct)
-	iva := CalcularIVA(subtotalConDesc, tasaIVA)
-	total := subtotalConDesc + iva
-
-	return venta.Factura{
-		ID:       id,
-		Subtotal: subtotal,
-		IVA:      iva,
-		Total:    total,
+	if !v.Confirmada() {
+		return nil, errors.New("la venta debe estar confirmada antes de facturar")
 	}
+	sub := v.SubtotalNeto()
+	iva := sub * TasaIVA
+	return &Factura{
+		numero:   strings.ToUpper(strings.TrimSpace(numero)),
+		cliente:  v.Cliente(),
+		items:    v.Items(),
+		subtotal: sub,
+		iva:      iva,
+		total:    sub + iva,
+	}, nil
+}
+
+// Getters con receptor de valor.
+func (f Factura) Numero() string    { return f.numero }
+func (f Factura) Cliente() string   { return f.cliente }
+func (f Factura) Subtotal() float64 { return f.subtotal }
+func (f Factura) IVA() float64      { return f.iva }
+func (f Factura) Total() float64    { return f.total }
+
+// GenerarDetalle formatea el recibo listo para imprimir en consola.
+func (f Factura) GenerarDetalle() string {
+	var sb strings.Builder
+	fmt.Fprintf(&sb, "--- FACTURA %s | Cliente: %s ---\n", f.numero, f.cliente)
+	for _, it := range f.items {
+		fmt.Fprintf(&sb, "  %s x%d (Desc: %.0f%%) -> $%.2f\n",
+			it.Producto().Nombre(), it.Cantidad(), it.Descuento(), it.Subtotal())
+	}
+	fmt.Fprintf(&sb, "Subtotal: $%.2f | IVA (15%%): $%.2f | TOTAL: $%.2f",
+		f.subtotal, f.iva, f.total)
+	return sb.String()
 }
