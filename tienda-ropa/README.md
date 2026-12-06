@@ -32,13 +32,13 @@ tienda-ropa/
 │   └── facturacion.go
 └── reportes/               ← Paquete 4: Analísis de ventas y alertas de stock
     └── reportes.go
-
+```
 # Sistema de Gestión para Tienda de Ropa (`tienda-ropa`)
 
 **Asignatura:** Programación Orientada a Objetos (Go) — Universidad Internacional del Ecuador (UIDE)  
 **Actividad:** Aprendizaje Autónomo 2 · Desarrollo del Sistema de Gestión  
 **Autor:** Alexis Melo (`@AlexisMeloUIDE`)  
-**Repositorio:** `POO-Autonomo1_AlexisMelo/tienda-ropa`
+**Repositorio:** `POO-Autonomo2_AlexisMelo/tienda-ropa`
 
 ---
 
